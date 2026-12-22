@@ -958,6 +958,13 @@ function parseJoin(hash) {
   try { var o = JSON.parse(b64uDec(m[1])); if (o && typeof o.u === 'string' && typeof o.p === 'string' && /^[A-Z2-9]{6}$/.test(o.c || '')) return o; } catch (e) { /* bad link */ }
   return null;
 }
+/* sync setup link: carries only the sync URL and passphrase, no party */
+function syncLink(url, pass, base) { return (base || JOIN_BASE) + '#sync=' + b64uEnc(JSON.stringify({ u: url, p: pass })); }
+function parseSync(hash) {
+  var m = /[#&]sync=([A-Za-z0-9_-]+)/.exec(String(hash || '')); if (!m) return null;
+  try { var o = JSON.parse(b64uDec(m[1])); if (o && typeof o.u === 'string' && typeof o.p === 'string' && o.u && o.p) return { u: o.u, p: o.p }; } catch (e) { /* bad link */ }
+  return null;
+}
 var CODE_CH = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 function newPartyCode(rng) { var s = ''; for (var i = 0; i < 6; i++) s += CODE_CH[Math.floor(rng() * CODE_CH.length)]; return s; }
 
@@ -1204,7 +1211,7 @@ return {
   ORNAMENTS: ORNAMENTS, ORN_BY_ID: ORN_BY_ID, TREE_SLOTS: TREE_SLOTS, STAR_LIGHT_AT: STAR_LIGHT_AT, SKINS: SKINS,
   SIDEQUESTS: SIDEQUESTS, SQ_BY_ID: SQ_BY_ID, TOY_FAMS: TOY_FAMS, sqAvailable: sqAvailable, sqState: sqState, sqEvent: sqEvent,
   crecheFigures: crecheFigures, partySpawns: partySpawns, chalk: chalk,
-  sha256hex: sha256hex, pinHash: pinHash, pinOk: pinOk, b64uEnc: b64uEnc, b64uDec: b64uDec, joinLink: joinLink, parseJoin: parseJoin, JOIN_BASE: JOIN_BASE, newPartyCode: newPartyCode,
+  sha256hex: sha256hex, pinHash: pinHash, pinOk: pinOk, b64uEnc: b64uEnc, b64uDec: b64uDec, joinLink: joinLink, parseJoin: parseJoin, syncLink: syncLink, parseSync: parseSync, JOIN_BASE: JOIN_BASE, newPartyCode: newPartyCode,
   bearingFor: bearingFor, angDist: angDist, PARTY_LIFE: PARTY_LIFE, compassOffset: compassOffset, yawForBearing: yawForBearing, bearingForYaw: bearingForYaw, lerpAngle: lerpAngle, dirName: dirName,
   weekKey: weekKey, lbRoll: lbRoll, lbBump: lbBump, speciesMask: speciesMask, maskCount: maskCount, maskOr: maskOr,
   pfFromProfile: pfFromProfile, foldPf: foldPf, applyPf: applyPf, hunterDoc: hunterDoc, emptyDoc: emptyDoc, mergeDoc: mergeDoc, pruneDoc: pruneDoc,
@@ -1239,7 +1246,7 @@ let toastT = 0;
 function toast(msg, ms) { const t = $('toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), ms || 2200); }
 
 /* ---------- clock (tests can shift it with __SH.setNow) ---------- */
-const Clock = { offset: 0 };
+const Clock = { offset: window.__SH_NOW ? new Date(window.__SH_NOW).getTime() - Date.now() : 0 };
 function nowMs() { return Date.now() + Clock.offset; }
 function nowDate() { return new Date(nowMs()); }
 function isNight(d) { return C.isNight(d || nowDate()); }
@@ -5348,6 +5355,15 @@ const SHSync = (function () {
     S.b.querySelector('#lnkCopy').onclick = async () => { toast((await copyText(joinLinkNow(code))) ? 'Link copied.' : 'Copy was blocked. Select the link and copy it.'); };
   }
 
+  function openSyncQr() {
+    if (!on()) { toast('Turn on sync first.'); return; }
+    const link = C.syncLink(ST.cfg.url, ST.cfg.pass);
+    const S = sheet('Set up sync on another phone', 'Same family file, same passphrase');
+    S.b.innerHTML = qrBlock(link) + '<div class="prow" style="margin-top:10px"><button id="lnkCopy">Copy link</button></div><p class="hint">This code holds the sync address and the Starlight Hunt passphrase, nothing else. Only show it to your family. The other phone asks before it turns sync on.</p>';
+    const s = openScrim(S.sh, false); S.x.onclick = () => closeScrim(s);
+    S.b.querySelector('#lnkCopy').onclick = async () => { toast((await copyText(link)) ? 'Link copied.' : 'Copy was blocked. Select the link and copy it.'); };
+  }
+
   /* ---------- UI: Party sheet ---------- */
   async function openParty() {
     const S = sheet('Family Party', activeCode() ? 'Party code ' + activeCode() : 'Hunt together on every phone');
@@ -5419,7 +5435,7 @@ const SHSync = (function () {
     const box = el('div', 'sy-box'); root.appendChild(box);
     box.appendChild(statusRow());
     const wrap = el('div', ''); box.appendChild(wrap);
-    wrap.innerHTML = '<input class="inp" id="syUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" aria-label="Sync URL" autocomplete="off"><input class="inp" id="syPass" type="password" placeholder="Starlight Hunt passphrase" aria-label="Starlight Hunt passphrase" autocomplete="off" style="margin-top:8px"><div class="prow" style="margin-top:8px"><button id="syGo" class="primary">' + (on() ? 'Save and sync' : 'Turn on sync') + '</button><button id="syNow">Sync now</button></div><div class="prow" style="margin-top:8px"><button id="syParty">Family Party</button><button id="syOff">Turn sync off</button></div>';
+    wrap.innerHTML = '<input class="inp" id="syUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" aria-label="Sync URL" autocomplete="off"><input class="inp" id="syPass" type="password" placeholder="Starlight Hunt passphrase" aria-label="Starlight Hunt passphrase" autocomplete="off" style="margin-top:8px"><div class="prow" style="margin-top:8px"><button id="syGo" class="primary">' + (on() ? 'Save and sync' : 'Turn on sync') + '</button><button id="syNow">Sync now</button></div><div class="prow" style="margin-top:8px"><button id="syParty">Family Party</button><button id="syOff">Turn sync off</button></div><div class="prow" style="margin-top:8px"><button id="syQr">Show sync QR for another phone</button></div>';
     const url = wrap.querySelector('#syUrl'), pass = wrap.querySelector('#syPass'); url.value = ST.cfg.url; pass.value = ST.cfg.pass;
     wrap.querySelector('#syGo').onclick = async () => {
       const u = url.value.trim(), p = pass.value.trim();
@@ -5428,6 +5444,7 @@ const SHSync = (function () {
       if (ST.cfg.url !== u || ST.cfg.pass !== p) { ST.cfg.url = u; ST.cfg.pass = p; ST.cfg.rev = 0; ST.cfg.snap = ''; ST.doc = null; ST.view = null; ST.cfg.v1 = false; }
       await saveCfg(); setStatus('pending', 'Connecting...'); ST.urgent = true; touch(); await probeVersion(); await saveCfg(); await cycle(true);
     };
+    wrap.querySelector('#syQr').onclick = () => { if (!on()) { toast('Turn sync on first'); return; } const sc = root.closest('.scrim'); if (sc) detach(sc); openSyncQr(); };
     wrap.querySelector('#syNow').onclick = () => { if (!on()) { toast('Turn sync on first'); return; } ST.urgent = true; touch(); cycle(true); };
     wrap.querySelector('#syParty').onclick = () => { const sc = root.closest('.scrim'); if (sc) detach(sc); openParty(); };
     wrap.querySelector('#syOff').onclick = async () => { ST.cfg.url = ''; ST.cfg.pass = ''; ST.cfg.rev = 0; ST.cfg.snap = ''; ST.doc = null; ST.view = null; ST.party = null; ST.boss = null; await saveCfg(); setStatus('off', 'Sync is off'); toast('Sync is off. Everything stays on this phone.'); };
@@ -5489,6 +5506,21 @@ const SHSync = (function () {
 
   /* ---------- join link on load ---------- */
   async function handleJoinHash() {
+    const sj = C.parseSync(location.hash);
+    if (sj) {
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
+      if (!okUrl(sj.u)) { toast('That sync link has a bad address.'); return; }
+      const S = sheet('Turn on family sync?', 'From a QR code or link');
+      let host = sj.u; try { host = new URL(sj.u).hostname; } catch (e) { /* keep raw */ }
+      S.b.innerHTML = '<p class="hint">This sets the sync address (' + esc(host) + ') and the Starlight Hunt passphrase on this phone' + (on() && (ST.cfg.url !== sj.u || ST.cfg.pass !== sj.p) ? ', replacing the sync setup it has now' : '') + '. Players here keep their catches and join the family file.</p><div class="prow"><button id="syYes" class="primary">Turn on sync</button><button id="syNo">Not now</button></div>';
+      const s = openScrim(S.sh, true); S.x.onclick = () => closeScrim(s); S.b.querySelector('#syNo').onclick = () => closeScrim(s);
+      S.b.querySelector('#syYes').onclick = async () => {
+        closeScrim(s);
+        if (ST.cfg.url !== sj.u || ST.cfg.pass !== sj.p) { ST.cfg.url = sj.u; ST.cfg.pass = sj.p; ST.cfg.rev = 0; ST.cfg.snap = ''; ST.doc = null; ST.view = null; ST.cfg.v1 = false; }
+        await saveCfg(); setStatus('pending', 'Connecting...'); ST.urgent = true; touch(); await probeVersion(); await saveCfg(); await cycle(true); toast(ST.status === 'ok' ? 'Sync is on.' : ST.msg);
+      };
+      return;
+    }
     const j = C.parseJoin(location.hash); if (!j) return;
     try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { location.hash = ''; }
     if (!okUrl(j.u)) { toast('That join link has a bad sync address.'); return; }
@@ -5523,7 +5555,7 @@ const SHSync = (function () {
       return out;
     },
     guardSwitch, blocked, worldTick, drawFx, drawBossBar, drawRibbon, bossEncStart, bossStrike, onCatch, huntStart, huntEnd, setPin, openParty, openLeaderboard, openSignIn, openJoinSheet,
-    activeCode, familyTotal(u) { if (!ST.view) return u.size; let mask = C.speciesMask(Array.from(u)); Object.keys(ST.view.hunters).forEach((hid) => { mask = C.maskOr(mask, ST.view.hunters[hid].sbm); }); return C.maskCount(mask); },
+    openSyncQr, activeCode, familyTotal(u) { if (!ST.view) return u.size; let mask = C.speciesMask(Array.from(u)); Object.keys(ST.view.hunters).forEach((hid) => { mask = C.maskOr(mask, ST.view.hunters[hid].sbm); }); return C.maskCount(mask); },
     get state() { return ST; }, cycle, signInTo, startParty, leaveParty, startBoss, giveRemoteGift, leaderboardRows, buildLocal, applyRemote, roster, setHeading(d) { ST.hdOverride = d; ST.offAt = 0; }, offset() { return ST.off; }, ensureSy
   };
   window.SHSync = API;

@@ -230,6 +230,13 @@ t('join link round trip and bad links', () => {
   eq(C.parseJoin('#join=!!!'), null); eq(C.parseJoin('#nothing'), null); eq(C.parseJoin('#join=' + C.b64uEnc(JSON.stringify({ u: 'x', p: 'y', c: 'bad' }))), null);
   eq(C.b64uDec(C.b64uEnc('caf\u00e9 \u2605')), 'caf\u00e9 \u2605');
 });
+t('sync setup link round trip, carries no party, rejects bad links', () => {
+  const l = C.syncLink('https://script.google.com/macros/s/AKfy_x-9/exec', 'pass phrase 12+');
+  ok(l.indexOf('#sync=') > 0 && /^[\x00-\x7f]+$/.test(l));
+  eq(C.parseSync(l.slice(l.indexOf('#'))), { u: 'https://script.google.com/macros/s/AKfy_x-9/exec', p: 'pass phrase 12+' });
+  eq(C.parseSync('#sync=!!'), null); eq(C.parseSync('#join=abc'), null); eq(C.parseJoin(l.slice(l.indexOf('#'))), null);
+  eq(C.parseSync('#sync=' + C.b64uEnc(JSON.stringify({ u: '', p: 'x' }))), null);
+});
 t('mergeDoc keeps both devices concurrent edits and never overwrites a foreign subtree', () => {
   const a = mk('hidA', 'Ava', { dev: 'devA', xp: 500, caught: ['crumbkin'] }), b = mk('hidB', 'Ben', { dev: 'devB', xp: 100, caught: ['flurrby'] });
   const base = docOf([[a], [b]]);
