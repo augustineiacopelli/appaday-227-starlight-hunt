@@ -88,12 +88,12 @@ a{color:var(--accent-hi)}
 .foot a{color:var(--accent-hi);font-weight:800;text-decoration:none}
 
 /* sheets */
-.scrim{position:fixed;inset:0;z-index:40;background:rgba(3,4,12,.62);display:flex;align-items:flex-end;justify-content:center;animation:fade .18s ease}
-.sheet{width:100%;max-width:560px;max-height:calc(100dvh - var(--safe-t) - 24px);background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;display:flex;flex-direction:column;animation:up .24s cubic-bezier(.2,.9,.3,1.1);padding-bottom:var(--safe-b)}
+.scrim{position:fixed;top:0;left:0;right:0;height:var(--vh,100dvh);z-index:40;background:rgba(3,4,12,.62);display:flex;align-items:flex-end;justify-content:center;animation:fade .18s ease}
+.sheet{width:100%;max-width:560px;max-height:calc(var(--vh,100dvh) - var(--safe-t) - 24px);background:var(--panel);border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;display:flex;flex-direction:column;animation:up .24s cubic-bezier(.2,.9,.3,1.1);padding-bottom:var(--safe-b)}
 .sheet-h{display:flex;align-items:center;gap:8px;padding:12px 10px 8px 18px;border-bottom:1px solid var(--line)}
 .sheet-h h2{margin:0;font-size:1.1rem;font-weight:900;flex:1}
 .sheet-h h2 small{display:block;font-size:.78rem;color:var(--ink-faint);font-weight:700;margin-top:2px}
-.sheet-b{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px 18px}
+.sheet-b{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px 18px}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 @keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 @media (min-width:700px){.scrim{align-items:center}.sheet{border-radius:22px;border-bottom:1px solid var(--line);padding-bottom:0}}
@@ -3948,7 +3948,10 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* ---------- sheets ---------- */
+function fitVh() { try { document.documentElement.style.setProperty('--vh', (window.visualViewport ? window.visualViewport.height : window.innerHeight) + 'px'); } catch (e) { /* ignore */ } }
+fitVh(); window.addEventListener('resize', fitVh); window.addEventListener('orientationchange', fitVh); window.addEventListener('pageshow', fitVh);
 function openScrim(inner, center, onClose) {
+  fitVh();
   const s = el('div', 'scrim' + (center ? ' center-scrim' : '')); s.appendChild(inner);
   s.addEventListener('click', (e) => { if (e.target === s) closeScrim(s, onClose); });
   document.body.appendChild(s); return s;
