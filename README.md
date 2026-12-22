@@ -26,7 +26,7 @@ Everything above works with no setup. To play together across phones the app use
 2. Check: opening `<exec URL>?app=227&pass=<master passphrase>&head=1` in a browser returns only `{"rev":...,"updatedAt":...}`. If it returns a `data` field too, version 1 is still live; the app still works but checks every 60 seconds instead of every 5 and Settings says "Ask for the backend update".
 3. Project Settings > Script Properties > Add: name `SYNC_PASSPHRASE_227`, value a new passphrase of 12 or more characters. This is the one the family types into their phones. It opens app 227 only and never the other apps, so do **not** use the master passphrase here.
 
-**On each phone:** Settings > Family sync, paste the exec URL and the 227 passphrase, Turn on sync. Faster: on a phone that already syncs, Settings > Family sync > Show sync QR for another phone. The other phone scans it with its camera app, taps the link, and confirms Turn on sync. The code holds only the sync address and the 227 passphrase, no party.
+**On each phone:** Settings > Family sync, paste the exec URL and the 227 passphrase, Turn on sync. Faster: on a phone that already syncs, Settings > Family sync > Show sync QR for another phone. On the other phone, Settings > Family sync > Scan a QR from another phone (or Party > Scan a join QR) opens a scanner inside the app, so the phone stays in the installed web app; it confirms Turn on sync after the scan. The code is also a normal link, and the scanner has a paste box if the camera is not available. The code holds only the sync address and the 227 passphrase, no party.
 
 **Party:** Family board or Home > Party > Start a Family Party. The join sheet shows a QR code and link. Another phone opens it from its camera app, picks which hunter is joining (or makes one) and is in. A party lasts 3 hours.
 
@@ -54,7 +54,7 @@ IndexedDB `appaday-227-starlighthunt` (profiles, photos, meta including the devi
 
 ## Tests
 
-`node app/test.js` runs 89 pure core checks (CATCH rules carried from 177, calendar, gates, quests, party spawns, merge, gifts, Team Catch, boss, portable profile, leaderboard, PIN and join links). The Playwright suites live in the project's ship folder: `tests/e2e.js` (single phone, 51 checks), `tests/party.js` (four phones against an in-process mock of the sync contract, 76 checks), `tests/contact.js` and `tests/shots.js` (art and layout review stills).
+`node app/test.js` runs 89 pure core checks (CATCH rules carried from 177, calendar, gates, quests, party spawns, merge, gifts, Team Catch, boss, portable profile, leaderboard, PIN and join links). The Playwright suites live in the project's ship folder: `tests/e2e.js` (single phone, 51 checks), `tests/party.js` (five phones against an in-process mock of the sync contract, 80 checks), `tests/contact.js` and `tests/shots.js` (art and layout review stills).
 
 ## Credits
 
